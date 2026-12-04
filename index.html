@@ -1007,15 +1007,20 @@ const KGM=k=>(+F['kgm_'+k]>0)?+F['kgm_'+k]:(SEC[SECK[k]]?SEC[SECK[k]].area*2.7e-
 
 /* sabit cam payı (mm): bindirme. İnternetten güncellenebilir. c_oran=1 ise 1000 mm'ye göre orantılı */
 function camEk(tur,L){ const v=+F['c_'+tur]; const e=isFinite(v)?v:6; return (+F.c_oran===1)?e*L/1000:e; }
+const Y10=x=>Math.ceil(x/10-1e-9)*10;   /* yukarı onluğa */
+const A1=x=>Math.floor(x+1e-6);        /* virgülden sonrası atılır */
 function yan(tur,L,H){ // tur: kose | duvar (1+1) | orta (2+2 yarısı) | sabit (seperatör sabit kanadı)
   let Ke,top,alt,apl;
-  if(tur==='kose'||tur==='sabit'){Ke=959.4+(L-1000);top=L-41.4;alt=L-46.4;apl=L-42.5;}
-  else if(tur==='duvar'){Ke=L-40.6;top=L-4.2;alt=L-10;apl=L-2.2;}
+  if(tur==='kose'){Ke=959.4+(L-1000);top=L-41.6;alt=L-41.6;apl=L-42.5;} /* köşe: alt ve üst profil duvardan 3 mm açık, takoza tam girer, ikisi aynı boy */
+  else if(tur==='sabit'){Ke=959.4+(L-1000);top=L-41.4;alt=L-46.4;apl=L-42.5;}
+  else if(tur==='duvar'){Ke=L-40.6;top=L-5;alt=L-5;apl=L-2.2;} /* alt ve üst profil: niş ölçüsünden 5 mm kısa */
   else {Ke=L-25.4;top=L;alt=L;apl=L;}
   const SK=Ke-1.1+11.7; let K=(SK+30)/2, S=K-30; if(tur==='kose') S=K-31.4;
   if(tur!=='sabit') S+=camEk(tur,L);
   if(tur==='sabit'){K=0;S=L-43.8;}
-  return {tur,L,H,Ke,K:R(K),S:R(S),top:R(top),alt:R(alt),apl:R(apl),gh:H-55,acik:tur==='sabit'?0:R(Ke-K-55.4)};
+  /* cam enleri yukarı, onluğa yuvarlanır (seperatörün tek parça sabit camı hariç: profiller arasına tam oturmalı) */
+  if(tur!=='sabit'){K=Y10(K);S=Y10(S);}
+  return {tur,L,H,Ke,K:K?Math.round(K):0,S:tur==='sabit'?Math.floor(S+1e-6):S,top:A1(top),alt:A1(alt),apl:A1(apl),gh:H-55,acik:tur==='sabit'?0:A1(Ke-K-55.4)};
 }
 function hesapla(r){
   const A=+r.A||0,B=+r.B||0,H=+r.H||0,n=Math.max(0,Math.floor(+r.n||0)),hata=[],uyari=[];
@@ -1031,7 +1036,7 @@ function hesapla(r){
   gec=R(gec);
   if(!hata.length){ if(gec<400) hata.push('Giriş açıklığı '+gec+' mm kalıyor, bu çok dar. Bu ölçüye GoEvo uygun değil; Master Line ya da ParaKite önerilir.'); else if(gec<450) uyari.push('Giriş açıklığı '+gec+' mm. Kullanılabilir ama dar sayılır.'); }
   const cam=[],prof=[],aks={};let yer='';
-  const P=(k,boy,a)=>prof.push({k,boy:R(boy),adet:a*n,yer});
+  const P=(k,boy,a)=>prof.push({k,boy:A1(boy),adet:a*n,yer});
   const Ac=(k,a)=>{aks[k]=(aks[k]||0)+a*n;};
   const kanat=y.filter(([,s])=>s.K).length;
   y.forEach(([ad,s])=>{ yer=ad+' tarafı';
@@ -1039,9 +1044,9 @@ function hesapla(r){
     if(s.K) cam.push({ad:ad+' kayar',w:s.K,h:R(s.gh),adet:n});
     if(r.t!=='2+2'){P('up',s.top,1);P('us',s.top,2);P('ap',s.alt,1);}
     if(s.K&&r.t!=='2+2'){P('apl',s.apl,2);}
-    if(s.K){P('j',s.K-15,1);P('kp',H-88,1);Ac('stop',r.t==='2+2'?1:2);Ac('kizak',2);Ac('kulp',2);} });
+    if(s.K){P('j',s.K-15,1);P('kp',H-85,1);Ac('stop',r.t==='2+2'?1:2);Ac('kizak',2);Ac('kulp',2);} });
   yer='';
-  if(r.t==='2+2'){P('up',A-4,1);P('us',A-4,2);P('ap',A-10,1);P('apl',A-2.2,2);Ac('stop',1);}
+  if(r.t==='2+2'){P('up',A-5,1);P('us',A-5,2);P('ap',A-5,1);P('apl',A-2.2,2);Ac('stop',1);}
   Ac('mset',kanat); if(r.t==='sep') Ac('mcam',1);
   P('dp',H,duvar); P('dpi',H-80,duvar); P('dpk',H-40,duvar);
   if(kose){Ac('ukt',1);Ac('akt',1);}
@@ -2176,7 +2181,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 #yeniSurum b{color:#FFB15E}#yeniSurum a{background:#E8702A;color:#fff;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:12px;white-space:nowrap}#yeniSurum button{background:none;border:0;color:#9DA1C5;font-size:24px;padding:0 4px;cursor:pointer}</style>
 <script id="surumJs">(function(){
   /* Program sürümü: yeni sürüm internete konunca bayiye haber verir */
-  const APP_SURUM=34; window.APP_SURUM=APP_SURUM;
+  const APP_SURUM=36; window.APP_SURUM=APP_SURUM;
   window.surumBak=function(d){ try{ const u=d&&d.uygulama; if(!u||!(+u.surum>APP_SURUM)) return;
     const android=!!window.Android, web=/^https?:/.test(location.protocol), adres=android?u.apk:(web?location.href:(u.html||'')); if(!adres||!/^https?:\/\//.test(adres)) return;
     if(sessionStorage.getItem('surumKapat')==String(u.surum)) return; if(document.getElementById('yeniSurum')) return;
